@@ -27,7 +27,7 @@ public class MonolithConfig {
 	public boolean vulkanCrashed = false;
 	public boolean firstRunDone = false;
 	/** Accent colour of the UI (RGB). */
-	public int accent = 0x8A5CFF;
+	public int accent = 0x4C6FFF;
 	public Map<String, ModuleData> modules = new LinkedHashMap<>();
 
 	public static class ModuleData {

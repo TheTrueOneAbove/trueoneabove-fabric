@@ -18,19 +18,30 @@ Minecraft 26.3 includes both a Vulkan and an OpenGL renderer. Monolith adds a sm
 If a Vulkan start crashes before the game finishes loading, Auto remembers it and uses OpenGL from then on. Choosing Vulkan by hand clears that memory.
 Changing the renderer takes effect after you restart the game. A `--graphicsBackend` launch argument always overrides Monolith's choice.
 
+### Interface
+A clean, monochrome menu with a glass window, a sidebar with search and sections, and module cards: tap the card's footer to switch a module on or off, or tap the card itself for its options. Everything animates smoothly, and the menu is drawn with very few draw calls so it stays light on FPS. You can type anywhere in the menu to search.
+
+The HUD uses matching dark-glass pills with a hairline edge: a quiet label and a bold value (`FPS 144`).
+
 ### FPS boost
 - **FPS presets** (Potato / Balanced / Quality): one-click settings bundles built on vanilla's graphics presets. On first launch Monolith applies *Potato* on mobile and *Balanced* on PC.
 - **Entity Culling**: doesn't draw entities beyond a set distance (players are skipped unless you turn that on).
 - **Particle Limiter**: keeps only a percentage of new particles.
+- **Block Entity Culling**: doesn't draw far-away chests, signs, banners and other block entities.
 - **Dynamic FPS**: caps FPS while the game window isn't focused, which saves battery and heat.
 
-### HUD (drag anywhere with *Edit HUD*)
-FPS · CPS · Keystrokes (WASD, mouse buttons with CPS, space bar) · Coordinates · Direction · Ping · Speed · Clock · Memory · Renderer (shows Vulkan or OpenGL) · Armor Status.
+### HUD (drag anywhere with *Edit HUD Layout*)
+FPS · CPS · Keystrokes (WASD, mouse buttons with CPS, space bar) · Coordinates · Direction · Ping · Speed · Clock · Memory · Renderer (shows Vulkan or OpenGL) · Server Address · Reach Display · Combo Counter · Potion Effects · Armor Status.
+
+### Visual
+- **Motion Blur**: blends each frame with the previous ones on the GPU in a single full-screen pass. The strength is adjustable, it is frame-rate independent, and it never blurs the HUD or menus.
+- **Custom Crosshair**: length, gap, thickness, centre dot, outline.
+- **Block Outline**: thicker, cleaner outline on the block you're looking at.
+- **Fullbright** · **Low Fire** · **No Hurt Cam** · **No Pumpkin Overlay** · **Clear Weather**
 
 ### Utility
 - **Zoom**: hold **C**, scroll to adjust. Optional smooth zoom and lower sensitivity while zoomed.
-- **Fullbright**
-- **Toggle Sprint**
+- **Auto Sprint** · **Toggle Sneak**
 
 ## Controls
 - **Right Shift**: open the Monolith menu.
@@ -56,3 +67,7 @@ Settings are saved to `.minecraft/config/monolith.json`.
 ./gradlew build
 ```
 The jar is written to `build/libs/monolith-client-<version>.jar`. You need JDK 25.
+
+## Credits
+- UI font: [Poppins](https://fonts.google.com/specimen/Poppins), licensed under the SIL Open Font License (`assets/monolith/font/poppins/ofl.txt`).
+- The menu layout is inspired by the design of OneConfig and OneClient by Polyfrost. No code from those projects is included.

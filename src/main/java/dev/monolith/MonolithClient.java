@@ -6,7 +6,12 @@ import dev.monolith.gui.ClickGuiScreen;
 import dev.monolith.gui.HudEditorScreen;
 import dev.monolith.module.ModuleManager;
 import dev.monolith.module.hud.HudModule;
+import dev.monolith.module.hud.CombatTracker;
 import dev.monolith.render.FpsPresets;
+import dev.monolith.render.MotionBlur;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.minecraft.world.InteractionResult;
 import dev.monolith.render.RendererManager;
 import dev.monolith.util.Platform;
 import net.fabricmc.api.ClientModInitializer;
@@ -40,6 +45,7 @@ public class MonolithClient implements ClientModInitializer {
 		VERSION = FabricLoader.getInstance().getModContainer(MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(VERSION);
 		LOGGER.info("Monolith Client {} starting on {}", VERSION, Platform.describe());
 		MonolithConfig.load();
+		MotionBlur.init();
 		ModuleManager.init();
 
 		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(MOD_ID, "main"));
@@ -62,6 +68,22 @@ public class MonolithClient implements ClientModInitializer {
 			}
 		});
 
+		// Custom crosshair replaces vanilla's only while the module is on.
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, vanilla -> (graphics, delta) -> {
+			Minecraft mc = Minecraft.getInstance();
+			if (ModuleManager.crosshair.isEnabled() && mc.options.getCameraType().isFirstPerson() && mc.gui.screen() == null
+				&& !mc.gui.hud.getDebugOverlay().showDebugScreen()) {
+				ModuleManager.crosshair.draw(graphics);
+			} else if (!ModuleManager.crosshair.isEnabled()) {
+				vanilla.extractRenderState(graphics, delta);
+			}
+		});
+
+		AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
+			if (level.isClientSide()) CombatTracker.onAttack(entity);
+			return InteractionResult.PASS;
+		});
+
 		// A "Monolith" button on the title and pause screens, so touch players can
 		// open the menu without a keyboard.
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
@@ -82,16 +104,15 @@ public class MonolithClient implements ClientModInitializer {
 				MonolithConfig.save();
 			}
 		});
-		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> ModuleManager.save());
+		ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
+			ModuleManager.save();
+			RendererManager.syncFromVanilla();
+		});
 	}
 
+	/** Monolith is monochrome: the "accent" is white. */
 	public static int accent() {
-		return MonolithConfig.get().accent & 0xFFFFFF;
-	}
-
-	public static void setAccent(int rgb) {
-		MonolithConfig.get().accent = rgb & 0xFFFFFF;
-		MonolithConfig.save();
+		return 0xFFFFFF;
 	}
 
 	public static void toast(String message) {

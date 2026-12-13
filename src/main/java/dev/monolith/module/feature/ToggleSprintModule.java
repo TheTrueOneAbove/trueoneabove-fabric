@@ -8,7 +8,7 @@ public class ToggleSprintModule extends Module {
 	private boolean held;
 
 	public ToggleSprintModule() {
-		super("togglesprint", "Toggle Sprint", "Always sprint when walking forward", Category.UTILITY, false);
+		super("togglesprint", "Auto Sprint", "Always sprint when walking forward", Category.UTILITY, false);
 	}
 
 	@Override

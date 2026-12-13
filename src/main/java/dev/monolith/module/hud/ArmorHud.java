@@ -1,5 +1,6 @@
 package dev.monolith.module.hud;
 
+import dev.monolith.gui.Draw;
 import dev.monolith.module.Setting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,31 +14,36 @@ public class ArmorHud extends HudModule {
 	private final Setting percent = add(Setting.bool("percent", "Durability as %", false));
 
 	public ArmorHud() {
-		super("armor", "Armor Status", "Shows armour and held item durability", true, 4, 150);
+		super("armor", "Armor Status", "Shows armour and held item durability", true, -4, 116);
 	}
 
 	@Override
 	public void draw(GuiGraphicsExtractor g, Font font, boolean preview) {
 		int row = 0, maxW = 20;
+		// Uses last frame's size so the background sits behind the items.
+		if (height > 0) panel(g, x, y, width, height, 6f);
 		for (EquipmentSlot slot : SLOTS) {
 			ItemStack stack = mc.player == null ? ItemStack.EMPTY : mc.player.getItemBySlot(slot);
 			if (stack.isEmpty() && preview) stack = new ItemStack(slot == EquipmentSlot.MAINHAND ? Items.DIAMOND_SWORD : Items.DIAMOND_CHESTPLATE);
 			if (stack.isEmpty()) continue;
-			int iy = y + row * 17;
-			if (background.on()) g.fill(x, iy, x + width, iy + 17, 0x70000000);
-			g.item(stack, x + 1, iy);
+			int iy = y + 3 + row * 17;
+			g.item(stack, x + 4, iy);
 			String txt;
+			int col = VALUE;
 			if (stack.isDamageableItem()) {
 				int left = stack.getMaxDamage() - stack.getDamageValue();
-				txt = percent.on() ? (left * 100 / Math.max(1, stack.getMaxDamage())) + "%" : String.valueOf(left);
+				float frac = left / (float) Math.max(1, stack.getMaxDamage());
+				txt = percent.on() ? Math.round(frac * 100) + "%" : String.valueOf(left);
+				if (frac < 0.15f) col = 0xFFFF7A7A;
+				else if (frac < 0.4f) col = LABEL;
 			} else {
 				txt = String.valueOf(stack.getCount());
 			}
-			g.text(font, txt, x + 20, iy + 5, 0xFFFFFFFF, true);
-			maxW = Math.max(maxW, 22 + font.width(txt));
+			g.text(font, Draw.bold(txt), x + 24, iy + 5, col, !background.on());
+			maxW = Math.max(maxW, 24 + PAD + font.width(Draw.bold(txt)));
 			row++;
 		}
-		width = Math.max(maxW, 40);
-		height = Math.max(17, row * 17);
+		width = row == 0 ? 0 : Math.max(maxW, 40);
+		height = row == 0 ? 0 : row * 17 + 5;
 	}
 }

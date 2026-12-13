@@ -14,6 +14,8 @@ public abstract class Module {
 	public final String description;
 	public final Category category;
 	public final List<Setting> settings = new ArrayList<>();
+	/** One glyph drawn large on the module's card. */
+	public String icon;
 	private boolean enabled;
 
 	protected Module(String id, String name, String description, Category category, boolean defaultOn) {
@@ -22,6 +24,12 @@ public abstract class Module {
 		this.description = description;
 		this.category = category;
 		this.enabled = defaultOn;
+		this.icon = name.substring(0, 1);
+	}
+
+	public Module icon(String glyph) {
+		this.icon = glyph;
+		return this;
 	}
 
 	protected Setting add(Setting s) {

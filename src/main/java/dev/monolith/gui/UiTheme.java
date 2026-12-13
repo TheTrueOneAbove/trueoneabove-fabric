@@ -1,45 +1,50 @@
 package dev.monolith.gui;
 
-import dev.monolith.MonolithClient;
 import dev.monolith.util.Platform;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/** Shared look of the Monolith menus: dark glass panels with one accent colour. */
+/**
+ * Monochrome palette. Layout and proportions follow OneConfig's design language
+ * (sidebar with sections, glass window, footer-toggle cards); colours are pure greys.
+ */
 public final class UiTheme {
-	public static final int PANEL = 0xE0101014;
-	public static final int SIDEBAR = 0xF00B0B0E;
-	public static final int CARD = 0xFF1A1A21;
-	public static final int CARD_HOVER = 0xFF23232C;
-	public static final int TEXT = 0xFFFFFFFF;
-	public static final int MUTED = 0xFF9A9AA8;
-	public static final int OFF = 0xFF3A3A46;
+	public static final int WINDOW = 0xFF0E0E10;
+	public static final int SIDEBAR = 0xFF09090B;
+	public static final int CARD = 0xFF151518;
+	public static final int CARD_HOVER = 0xFF1B1B1F;
+	public static final int FIELD = 0xFF131316;
+	public static final int BORDER = 0xFF232327;
+	public static final int BORDER_HI = 0xFF3A3A40;
+	public static final int TEXT = 0xFFF2F2F3;
+	public static final int MUTED = 0xFF8B8B92;
+	public static final int FAINT = 0xFF55555C;
+	public static final int CONTROL_OFF = 0xFF2A2A2F;
+	/** "Accent" in a monochrome UI is white; text drawn on it is near-black. */
+	public static final int ON = 0xFFFFFFFF;
+	public static final int ON_TEXT = 0xFF0B0B0D;
+	public static final int WARN = 0xFFE8C46A;
+	public static final int DANGER = 0xFFE87A7A;
+	public static final int GOOD = 0xFF9BE59B;
+
+	public static final float R_WINDOW = 10f;
+	public static final float R_CARD = 8f;
+	public static final float R_CONTROL = 6f;
 
 	private UiTheme() {}
 
 	public static int accent() {
-		return 0xFF000000 | MonolithClient.accent();
+		return ON;
 	}
 
-	/** Rows are taller on touch screens so they're easy to hit with a finger. */
+	public static int accent(int alpha) {
+		return Draw.withAlpha(0xFFFFFF, alpha);
+	}
+
+	/** Bigger touch targets on phones. */
+	public static boolean touch() {
+		return Platform.isMobile();
+	}
+
 	public static int rowHeight() {
-		return Platform.isMobile() ? 30 : 24;
-	}
-
-	public static void button(GuiGraphicsExtractor g, Font font, String label, int x, int y, int w, int h, boolean hover, boolean active) {
-		g.fill(x, y, x + w, y + h, active ? accent() : hover ? CARD_HOVER : CARD);
-		g.outline(x, y, w, h, active ? accent() : 0xFF2E2E38);
-		g.centeredText(font, label, x + w / 2, y + (h - 8) / 2, TEXT);
-	}
-
-	public static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on) {
-		int w = 20, h = 10;
-		g.fill(x, y, x + w, y + h, on ? accent() : OFF);
-		int knob = on ? x + w - h + 1 : x + 1;
-		g.fill(knob, y + 1, knob + h - 2, y + h - 1, 0xFFFFFFFF);
-	}
-
-	public static boolean inside(double mx, double my, int x, int y, int w, int h) {
-		return mx >= x && mx < x + w && my >= y && my < y + h;
+		return touch() ? 26 : 20;
 	}
 }

@@ -2,6 +2,7 @@ package dev.monolith.module;
 
 public enum Category {
 	HUD("HUD"),
+	VISUAL("Visual"),
 	PERFORMANCE("Performance"),
 	UTILITY("Utility");
 

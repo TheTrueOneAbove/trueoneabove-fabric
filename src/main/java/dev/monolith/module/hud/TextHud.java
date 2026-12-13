@@ -7,10 +7,12 @@ import java.util.function.Supplier;
 
 /** HUD element that shows one line of text. */
 public class TextHud extends HudModule {
+	private final String label;
 	private final Supplier<String> text;
 
-	public TextHud(String id, String name, String description, boolean defaultOn, int x, int y, Supplier<String> text) {
+	public TextHud(String id, String name, String description, boolean defaultOn, int x, int y, String label, Supplier<String> text) {
 		super(id, name, description, defaultOn, x, y);
+		this.label = label;
 		this.text = text;
 	}
 
@@ -22,7 +24,8 @@ public class TextHud extends HudModule {
 		} catch (Exception e) {
 			s = null;
 		}
-		if (s == null) s = preview ? name : null;
-		if (s != null) textBox(g, font, s);
+		if (s == null) s = preview ? "-" : null;
+		if (s != null) labelValue(g, font, label, s);
+		else width = height = 0;
 	}
 }

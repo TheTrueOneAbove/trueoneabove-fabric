@@ -39,11 +39,25 @@ public final class RendererManager {
 
 	private RendererManager() {}
 
+	/** Monolith's own config is the source of truth (vanilla rewrites its option after a crash). */
 	public static Mode mode() {
+		return switch (MonolithConfig.get().renderer) {
+			case "vulkan" -> Mode.VULKAN;
+			case "opengl" -> Mode.OPENGL;
+			case "vanilla" -> Mode.VANILLA;
+			default -> Mode.AUTO;
+		};
+	}
+
+	/** On shutdown: pick up a change the player made in vanilla's Video Settings instead of our menu. */
+	public static void syncFromVanilla() {
+		MonolithConfig cfg = MonolithConfig.get();
 		PreferredGraphicsApi api = Minecraft.getInstance().options.preferredGraphicsBackend().get();
-		if (api == PreferredGraphicsApi.VULKAN) return Mode.VULKAN;
-		if (api == PreferredGraphicsApi.OPENGL) return Mode.OPENGL;
-		return "vanilla".equals(MonolithConfig.get().renderer) ? Mode.VANILLA : Mode.AUTO;
+		String before = cfg.renderer;
+		if (api == PreferredGraphicsApi.VULKAN) cfg.renderer = "vulkan";
+		else if (api == PreferredGraphicsApi.OPENGL) cfg.renderer = "opengl";
+		else if (!"vanilla".equals(cfg.renderer)) cfg.renderer = "auto";
+		if (!before.equals(cfg.renderer)) MonolithConfig.save();
 	}
 
 	/** Takes effect on the next restart, like the vanilla option. */
@@ -54,8 +68,12 @@ public final class RendererManager {
 			case VULKAN -> {
 				mc.options.preferredGraphicsBackend().set(PreferredGraphicsApi.VULKAN);
 				cfg.vulkanCrashed = false;
+				cfg.renderer = "vulkan";
 			}
-			case OPENGL -> mc.options.preferredGraphicsBackend().set(PreferredGraphicsApi.OPENGL);
+			case OPENGL -> {
+				mc.options.preferredGraphicsBackend().set(PreferredGraphicsApi.OPENGL);
+				cfg.renderer = "opengl";
+			}
 			case AUTO -> {
 				mc.options.preferredGraphicsBackend().set(PreferredGraphicsApi.DEFAULT);
 				cfg.renderer = "auto";
@@ -82,7 +100,18 @@ public final class RendererManager {
 		}
 
 		GpuBackend[] result = vanillaOrder;
-		if (chosen == PreferredGraphicsApi.DEFAULT && !"vanilla".equals(cfg.renderer)) {
+		PreferredGraphicsApi option = Minecraft.getInstance().options.preferredGraphicsBackend().get();
+		if (option == PreferredGraphicsApi.VULKAN) cfg.renderer = "vulkan"; // chosen in vanilla's Video Settings
+		boolean auto = "auto".equals(cfg.renderer);
+		if (auto && chosen == PreferredGraphicsApi.OPENGL && option == PreferredGraphicsApi.OPENGL) {
+			// Vanilla forces OpenGL after an unclean start. Auto has its own, more precise crash guard,
+			// so undo that and keep the option in step with Monolith's setting.
+			Minecraft.getInstance().options.preferredGraphicsBackend().set(PreferredGraphicsApi.DEFAULT);
+			chosen = PreferredGraphicsApi.DEFAULT;
+			if (vanillaOrder.length < 2) vanillaOrder = PreferredGraphicsApi.DEFAULT.getBackendsToTry();
+			result = vanillaOrder;
+		}
+		if (chosen == PreferredGraphicsApi.DEFAULT && auto) {
 			boolean vulkanFirst = !Platform.isMobile() && !cfg.vulkanCrashed;
 			result = Arrays.copyOf(vanillaOrder, vanillaOrder.length);
 			Arrays.sort(result, Comparator.comparingInt(b -> (b instanceof VulkanBackend) == vulkanFirst ? 0 : 1));

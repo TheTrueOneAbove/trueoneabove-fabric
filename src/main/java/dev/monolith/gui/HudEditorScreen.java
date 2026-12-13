@@ -2,66 +2,109 @@ package dev.monolith.gui;
 
 import dev.monolith.module.ModuleManager;
 import dev.monolith.module.hud.HudModule;
-import dev.monolith.util.Platform;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-/** Drag HUD elements around. Works with a mouse or touch. Snaps to edges and centre. */
+import java.util.HashMap;
+import java.util.Map;
+
+/** Drag HUD elements around with a mouse or a finger. Elements glide and snap to edges and centre. */
 public class HudEditorScreen extends Screen {
-	private static final int SNAP = 4;
+	private static final int SNAP = 5;
 	private final @Nullable Screen parent;
+	private final Widgets w = new Widgets();
+	private final Anim open = new Anim(0f, 12f);
+	private final Anim guideX = new Anim(0f, 16f), guideY = new Anim(0f, 16f);
+	private final Map<HudModule, float[]> shown = new HashMap<>();
 	private @Nullable HudModule dragging;
 	private double offX, offY;
-	private int snapX = -1, snapY = -1;
+	private boolean snapX, snapY;
 
 	public HudEditorScreen(@Nullable Screen parent) {
 		super(Component.literal("Edit HUD"));
 		this.parent = parent;
 	}
 
-	private int btnW() { return Platform.isMobile() ? 80 : 64; }
-	private int btnH() { return Platform.isMobile() ? 24 : 18; }
+	private float btnW() { return UiTheme.touch() ? 84 : 70; }
+	private float btnH() { return UiTheme.touch() ? 24 : 20; }
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+		if (minecraft.level == null) super.extractBackground(g, mouseX, mouseY, a);
+	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-		g.fill(0, 0, width, height, 0x30000000);
-		if (snapX >= 0) g.verticalLine(snapX, 0, height, UiTheme.accent());
-		if (snapY >= 0) g.horizontalLine(0, width, snapY, UiTheme.accent());
+		float o = open.to(1f);
+		g.fill(0, 0, width, height, Draw.withAlpha(0x000000, Math.round(110 * o)));
+
+		// Centre guides (fade in while snapped)
+		float gx = guideX.to(snapX), gy = guideY.to(snapY);
+		if (gx > 0.01f) Draw.rect(g, width / 2f - 0.5f, 0, 1, height, 0, Draw.alpha(UiTheme.accent(), gx));
+		if (gy > 0.01f) Draw.rect(g, 0, height / 2f - 0.5f, width, 1, 0, Draw.alpha(UiTheme.accent(), gy));
 
 		for (HudModule m : ModuleManager.HUD) {
 			if (!m.isEnabled()) continue;
+			// Draw at a smoothed position so snapping and resets glide instead of jumping.
+			float[] pos = shown.computeIfAbsent(m, k -> new float[]{k.x, k.y});
+			float k = m == dragging ? 0.6f : 0.25f;
+			pos[0] += (m.x - pos[0]) * k;
+			pos[1] += (m.y - pos[1]) * k;
+			int realX = m.x, realY = m.y;
+			m.x = Math.round(pos[0]);
+			m.y = Math.round(pos[1]);
 			m.render(g, true);
-			boolean hover = m == dragging || UiTheme.inside(mouseX, mouseY, m.x, m.y, m.width(), m.height());
-			g.outline(m.x - 1, m.y - 1, m.width() + 2, m.height() + 2, hover ? UiTheme.accent() : 0x80FFFFFF);
+			boolean hov = m == dragging || Draw.inside(mouseX, mouseY, m.x, m.y, m.width(), m.height());
+			float hv = w.hover("m" + m.id, hov);
+			int outline = Draw.lerp(0x30FFFFFF, 0xE6FFFFFF, hv);
+			outline(g, m.x - 2, m.y - 2, m.width() + 4, m.height() + 4, outline);
+			m.x = realX;
+			m.y = realY;
 		}
 
-		int cx = width / 2, cy = height / 2;
-		g.centeredText(font, "Drag elements to move them", cx, cy - 30, UiTheme.TEXT);
-		int bw = btnW(), bh = btnH();
-		UiTheme.button(g, font, "Reset", cx - bw - 4, cy - 10, bw, bh, UiTheme.inside(mouseX, mouseY, cx - bw - 4, cy - 10, bw, bh), false);
-		UiTheme.button(g, font, "Done", cx + 4, cy - 10, bw, bh, UiTheme.inside(mouseX, mouseY, cx + 4, cy - 10, bw, bh), true);
+		float cx = width / 2f, cy = height / 2f;
+		float bw = btnW(), bh = btnH();
+		float py = cy - 30 + (1 - o) * 8;
+		Draw.shadow(g, cx - bw - 14, py - 6, bw * 2 + 28, bh + 34, UiTheme.R_WINDOW, o);
+		Draw.card(g, cx - bw - 14, py - 6, bw * 2 + 28, bh + 34, UiTheme.R_WINDOW, Draw.alpha(UiTheme.WINDOW, o), Draw.alpha(UiTheme.BORDER, o));
+		Draw.centered(g, Draw.ui("Drag elements to move them"), cx, py + 2, Draw.alpha(UiTheme.MUTED, o));
+		float by = py + 16;
+		w.button(g, "reset", Draw.ui("Reset"), cx - bw - 4, by, bw, bh, Draw.inside(mouseX, mouseY, cx - bw - 4, by, bw, bh), false, o);
+		w.button(g, "done", Draw.ui("Done"), cx + 4, by, bw, bh, Draw.inside(mouseX, mouseY, cx + 4, by, bw, bh), true, o);
 		super.extractRenderState(g, mouseX, mouseY, a);
+	}
+
+	private static void outline(GuiGraphicsExtractor g, float x, float y, float w, float h, int color) {
+		float t = 1f;
+		Draw.rect(g, x, y, w, t, 0, color);
+		Draw.rect(g, x, y + h - t, w, t, 0, color);
+		Draw.rect(g, x, y + t, t, h - 2 * t, 0, color);
+		Draw.rect(g, x + w - t, y + t, t, h - 2 * t, 0, color);
+	}
+
+	private float buttonsY() {
+		return height / 2f - 30 + 16;
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		double mx = event.x(), my = event.y();
-		int cx = width / 2, cy = height / 2, bw = btnW(), bh = btnH();
-		if (UiTheme.inside(mx, my, cx - bw - 4, cy - 10, bw, bh)) {
+		float cx = width / 2f, bw = btnW(), bh = btnH(), by = buttonsY();
+		if (Draw.inside(mx, my, cx - bw - 4, by, bw, bh)) {
 			for (HudModule m : ModuleManager.HUD) m.resetPosition();
 			ModuleManager.save();
 			return true;
 		}
-		if (UiTheme.inside(mx, my, cx + 4, cy - 10, bw, bh)) {
+		if (Draw.inside(mx, my, cx + 4, by, bw, bh)) {
 			onClose();
 			return true;
 		}
 		for (int i = ModuleManager.HUD.size() - 1; i >= 0; i--) {
 			HudModule m = ModuleManager.HUD.get(i);
-			if (m.isEnabled() && UiTheme.inside(mx, my, m.x, m.y, m.width(), m.height())) {
+			if (m.isEnabled() && Draw.inside(mx, my, m.x, m.y, m.width(), m.height())) {
 				dragging = m;
 				offX = mx - m.x;
 				offY = my - m.y;
@@ -76,15 +119,14 @@ public class HudEditorScreen extends Screen {
 		if (dragging == null) return super.mouseDragged(event, dx, dy);
 		int nx = (int) Math.round(event.x() - offX);
 		int ny = (int) Math.round(event.y() - offY);
-		int w = dragging.width(), h = dragging.height();
-		snapX = snapY = -1;
-		// Snap to screen edges and centre lines.
-		if (Math.abs(nx) < SNAP) nx = 0;
-		if (Math.abs(nx + w - width) < SNAP) nx = width - w;
-		if (Math.abs(nx + w / 2 - width / 2) < SNAP) { nx = width / 2 - w / 2; snapX = width / 2; }
-		if (Math.abs(ny) < SNAP) ny = 0;
-		if (Math.abs(ny + h - height) < SNAP) ny = height - h;
-		if (Math.abs(ny + h / 2 - height / 2) < SNAP) { ny = height / 2 - h / 2; snapY = height / 2; }
+		int mw = dragging.width(), mh = dragging.height();
+		snapX = snapY = false;
+		if (Math.abs(nx - 2) < SNAP) nx = 2;
+		if (Math.abs(nx + mw - width + 2) < SNAP) nx = width - mw - 2;
+		if (Math.abs(nx + mw / 2 - width / 2) < SNAP) { nx = width / 2 - mw / 2; snapX = true; }
+		if (Math.abs(ny - 2) < SNAP) ny = 2;
+		if (Math.abs(ny + mh - height + 2) < SNAP) ny = height - mh - 2;
+		if (Math.abs(ny + mh / 2 - height / 2) < SNAP) { ny = height / 2 - mh / 2; snapY = true; }
 		dragging.x = nx;
 		dragging.y = ny;
 		dragging.clamp(width, height);
@@ -95,7 +137,7 @@ public class HudEditorScreen extends Screen {
 	public boolean mouseReleased(MouseButtonEvent event) {
 		if (dragging != null) {
 			dragging = null;
-			snapX = snapY = -1;
+			snapX = snapY = false;
 			ModuleManager.save();
 			return true;
 		}
