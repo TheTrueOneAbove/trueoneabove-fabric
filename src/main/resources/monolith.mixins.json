@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"package": "dev.monolith.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"CameraMixin",
+		"EntityRendererMixin",
+		"FramerateLimitTrackerMixin",
+		"LightmapMixin",
+		"MinecraftMixin",
+		"MouseHandlerMixin",
+		"ParticleEngineMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

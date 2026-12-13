@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "monolith",
+	"version": "${version}",
+	"name": "Monolith Client",
+	"description": "A lightweight PvP & performance client for Minecraft Java 26.3. Vulkan + OpenGL, FPS boosts, draggable HUD (FPS, CPS, keystrokes, armor...), zoom and more. Works on PC and on Android through DroidBridge.",
+	"authors": ["TheTrueOneAbove"],
+	"contact": {
+		"sources": "https://github.com/TheTrueOneAbove/trueoneabove-fabric"
+	},
+	"license": "MIT",
+	"icon": "assets/monolith/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.monolith.MonolithClient"]
+	},
+	"mixins": ["monolith.mixins.json"],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
