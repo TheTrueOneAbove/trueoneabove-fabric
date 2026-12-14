@@ -19,6 +19,13 @@ public class ArmorHud extends HudModule {
 
 	@Override
 	public void draw(GuiGraphicsExtractor g, Font font, boolean preview) {
+		if (mc.level == null) {
+			// No world yet (HUD editor on the title screen): items can't be created before a world
+			// is loaded in 26.3, so show a placeholder you can still drag.
+			if (preview) labelValue(g, font, "ARMOR", "-");
+			else width = height = 0;
+			return;
+		}
 		int row = 0, maxW = 20;
 		// Uses last frame's size so the background sits behind the items.
 		if (height > 0) panel(g, x, y, width, height, 6f);

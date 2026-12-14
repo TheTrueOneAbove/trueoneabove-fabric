@@ -1,5 +1,6 @@
 package dev.monolith.module.hud;
 
+import dev.monolith.MonolithClient;
 import dev.monolith.config.MonolithConfig;
 import dev.monolith.module.Category;
 import dev.monolith.module.Module;
@@ -35,7 +36,16 @@ public abstract class HudModule extends Module {
 	public abstract void draw(GuiGraphicsExtractor g, Font font, boolean preview);
 
 	public void render(GuiGraphicsExtractor g, boolean preview) {
-		draw(g, mc.font, preview);
+		if (failed) return;
+		try {
+			draw(g, mc.font, preview);
+		} catch (Throwable t) {
+			// A HUD element must never take the game down: log it once and hide that element.
+			failed = true;
+			width = height = 0;
+			MonolithClient.LOGGER.error("[Monolith] HUD element '{}' failed and was hidden", id, t);
+			return;
+		}
 		if (!placed && width > 0) {
 			// Negative default X = anchored to the right edge of the screen.
 			if (defaultX < 0) x = g.guiWidth() + defaultX - width;
@@ -45,6 +55,11 @@ public abstract class HudModule extends Module {
 	}
 
 	private boolean placed;
+
+	public boolean isPlaced() {
+		return placed;
+	}
+	private boolean failed;
 
 	public void clamp(int screenW, int screenH) {
 		if (width <= 0) return;

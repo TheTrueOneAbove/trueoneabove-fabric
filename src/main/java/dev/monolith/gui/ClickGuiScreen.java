@@ -140,8 +140,7 @@ public class ClickGuiScreen extends Screen {
 		g.pose().scale(scale, scale);
 		g.pose().translate(-cx, -cy + (1 - o) * 8);
 
-		// Window: soft shadow, glass body, darker sidebar, hairline divider.
-		Draw.shadow(g, px, py, pw, ph, UiTheme.R_WINDOW, o * 1.4f);
+		// Window: glass body, darker sidebar, hairline divider.
 		Draw.card(g, px, py, pw, ph, UiTheme.R_WINDOW, Draw.alpha(UiTheme.WINDOW, o * 0.97f), Draw.alpha(UiTheme.BORDER, o));
 		float hp = 1f / minecraft.getWindow().getGuiScale();
 		Draw.rect(g, px + hp, py + hp, SIDE, ph - 2 * hp, UiTheme.R_WINDOW - hp, Draw.alpha(UiTheme.SIDEBAR, o * 0.97f));
@@ -371,7 +370,7 @@ public class ClickGuiScreen extends Screen {
 		float gap = 8;
 		int cols = Math.max(2, (int) ((cw + gap) / (112 + gap)));
 		float cardW = (cw - gap * (cols - 1)) / cols;
-		float cardH = UiTheme.touch() ? 92 : viewHeight < 200 ? 70 : 82;
+		float cardH = UiTheme.touch() ? 96 : viewHeight < 200 ? 76 : 86;
 		for (int i = 0; i < list.size(); i++) {
 			float cx = x + (i % cols) * (cardW + gap);
 			float cy = y + (i / cols) * (cardH + gap);
@@ -394,14 +393,18 @@ public class ClickGuiScreen extends Screen {
 
 		float footer = UiTheme.touch() ? 24 : 20, inset = 4;
 		float iconH = ch - footer - inset;
-		// Monogram icon, drawn large.
-		Component icon = Draw.bold(m.icon);
-		float s = Draw.width(icon) > 30 ? 1.5f : 2f;
-		g.pose().pushMatrix();
-		g.pose().translate(x + cw / 2, y + iconH / 2 + 2);
-		g.pose().scale(s, s);
-		Draw.text(g, icon, -Draw.width(icon) / 2f, -4, Draw.alpha(Draw.lerp(Draw.lerp(UiTheme.FAINT, UiTheme.MUTED, hv), UiTheme.TEXT, on), alpha));
-		g.pose().popMatrix();
+		// Icon on a flat tile; brightens when the module is on, grows a touch on hover.
+		float icx = x + cw / 2, icy = y + iconH / 2 + 3;
+		float baseTile = UiTheme.touch() ? 44 : 40;
+		float tile = baseTile + hv * 2;
+		Draw.card(g, icx - tile / 2, icy - tile / 2, tile, tile, 10,
+			Draw.alpha(Draw.lerp(0xFF1C1C20, 0xFF26262B, Math.max(hv, on * 0.6f)), alpha),
+			Draw.alpha(Draw.lerp(UiTheme.BORDER_HI, 0xFF6E6E76, on), alpha));
+		int iconColor = Draw.alpha(Draw.lerp(Draw.lerp(0xFF66666D, 0xFF9A9AA1, hv), 0xFFFFFFFF, on), alpha);
+		if (!ModuleIcons.draw(g, m, icx, icy, baseTile * 0.62f, iconColor)) {
+			Component icon = Draw.bold(m.icon);
+			Draw.centered(g, icon, icx, icy - 4, iconColor);
+		}
 
 		// Settings dots, top-right.
 		if (!m.settings.isEmpty()) {

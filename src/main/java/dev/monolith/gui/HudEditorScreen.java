@@ -48,6 +48,12 @@ public class HudEditorScreen extends Screen {
 
 		for (HudModule m : ModuleManager.HUD) {
 			if (!m.isEnabled()) continue;
+			if (!m.isPlaced()) {
+				// First frame decides the default spot (e.g. anchored to the right edge).
+				m.render(g, true);
+				shown.remove(m);
+				continue;
+			}
 			// Draw at a smoothed position so snapping and resets glide instead of jumping.
 			float[] pos = shown.computeIfAbsent(m, k -> new float[]{k.x, k.y});
 			float k = m == dragging ? 0.6f : 0.25f;
@@ -68,7 +74,6 @@ public class HudEditorScreen extends Screen {
 		float cx = width / 2f, cy = height / 2f;
 		float bw = btnW(), bh = btnH();
 		float py = cy - 30 + (1 - o) * 8;
-		Draw.shadow(g, cx - bw - 14, py - 6, bw * 2 + 28, bh + 34, UiTheme.R_WINDOW, o);
 		Draw.card(g, cx - bw - 14, py - 6, bw * 2 + 28, bh + 34, UiTheme.R_WINDOW, Draw.alpha(UiTheme.WINDOW, o), Draw.alpha(UiTheme.BORDER, o));
 		Draw.centered(g, Draw.ui("Drag elements to move them"), cx, py + 2, Draw.alpha(UiTheme.MUTED, o));
 		float by = py + 16;

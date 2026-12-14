@@ -47,7 +47,6 @@ public final class Widgets {
 		Draw.rect(g, x, ty, w, trackH, trackH / 2, Draw.alpha(UiTheme.CONTROL_OFF, alpha));
 		Draw.rect(g, x, ty, Math.max(trackH, w * v), trackH, trackH / 2, Draw.alpha(0xFFE6E6E8, alpha));
 		float r = 4f + hv;
-		if (hv > 0.01f) Draw.circle(g, x + w * v, y, r + 3f * hv, Draw.alpha(Draw.withAlpha(0xFFFFFF, Math.round(28 * hv)), alpha));
 		Draw.circle(g, x + w * v, y, r, Draw.alpha(UiTheme.ON, alpha));
 	}
 }
